@@ -48,6 +48,8 @@ export interface IssuerMetaData {
   url: string
   legalName?: string
   location: string
+  /** Identity history as supplied by the OIDF registry, when available. */
+  historical_identity_state?: unknown
 }
 
 interface LegacyRegistryResult {
@@ -98,9 +100,15 @@ export class RegistryClient {
             )
             if (lookupResponse.status === 200) {
               const issuerResultJWT = await lookupResponse.text()
-              const issuerResults: { metadata: any } =
-                jwtDecode(issuerResultJWT)
+              const issuerResults: {
+                metadata: any
+                historical_identity_state?: unknown
+              } = jwtDecode(issuerResultJWT)
               issuer = issuerResults.metadata
+              const history = issuerResults.historical_identity_state
+              if (issuer && history !== undefined) {
+                issuer = { ...issuer, historical_identity_state: history }
+              }
               registry = registryMetadata
             } else if (lookupResponse.status === 404) {
               // did wasn't found, so do nothing - simply leave the issuer empty, which

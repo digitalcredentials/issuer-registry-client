@@ -67,7 +67,34 @@ describe('injected fetch', () => {
     client.use({ registries: [oidfRegistry] })
     const result = await client.lookupIssuersFor('did:web:twotr.testschool.edu')
 
-    expect(result).toEqual(singleOIDFResult)
+    expect(result).toStrictEqual(singleOIDFResult)
+  })
+
+  it('keeps top-level OIDF identity history with the matching issuer', async () => {
+    const did = 'did:web:twotr.testschool.edu'
+    const metadata = { federation_entity: { organization_name: 'Test School' } }
+    const history = {
+      version: '0.1',
+      dids: [{ did, keys: [{ kid: `${did}#key-1`, valid_until: null }] }]
+    }
+    const payload = Buffer.from(
+      JSON.stringify({ sub: did, metadata, historical_identity_state: history })
+    ).toString('base64url')
+    nockProxiedGet(oidfRegistry.trustAnchorEC, 200, oidfECResponseDCC)
+    nockProxiedGet(
+      `https://test.registry.dcconsortium.org/fetch?sub=${did}`,
+      200,
+      `e30.${payload}.`
+    )
+
+    const client = new RegistryClient({ fetch: proxyingFetch })
+    client.use({ registries: [oidfRegistry] })
+    const result = await client.lookupIssuersFor(did)
+
+    expect(result.matchingIssuers[0].issuer).toStrictEqual({
+      ...metadata,
+      historical_identity_state: history
+    })
   })
 
   it('routes a dcc-legacy registry through the injected fetch', async () => {
