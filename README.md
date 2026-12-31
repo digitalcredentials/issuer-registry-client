@@ -144,6 +144,10 @@ The lookup returns:
 Each returned issuer includes metadata for the issuer and metadata for the
 registry in which the issuer was registered.
 
+When an OIDF registry includes `historical_identity_state` alongside `metadata`
+in its `/fetch` response, the client passes it through unchanged as
+`matchingIssuers[i].issuer.historical_identity_state`.
+
 ### Supplying your own `fetch`
 
 Every registry request goes through `globalThis.fetch` by default. Pass a
